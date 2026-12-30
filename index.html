@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tomorrow Market · 내일장 (Demo)</title>
+<style>
+:root{--bg:#f7f4ee;--card:#fff;--ink:#1f1d2b;--mute:#6b687a;--a:#5b3fd1;--y:#0f766e;--n:#b4234a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;word-break:keep-all}
+main{max-width:960px;margin:auto;padding:20px}
+.demo{background:var(--ink);color:#fff;text-align:center;padding:8px 12px;font-size:14px}
+header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+button{font:inherit;cursor:pointer;border:1px solid #cfcbdc;background:var(--card);color:var(--ink);border-radius:8px;padding:6px 14px}
+button[aria-pressed=true]{background:var(--a);border-color:var(--a);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:14px}
+.card{background:var(--card);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.cat,.mute{color:var(--mute);font-size:14px}.pct{font-size:28px;font-weight:700;color:var(--a)}
+.row{display:flex;gap:8px;margin-top:auto}.row button{flex:1}.y{color:var(--y)}.n{color:var(--n)}button:disabled{opacity:.4;cursor:default}
+span[data-l]{display:block}button span[data-l],.pct span[data-l],li span[data-l]{display:inline}
+body.en [data-l=ko],body.ko [data-l=en]{display:none}
+body.both [data-l=en]+[data-l=ko]{color:var(--mute);font-size:.9em}
+body.both button [data-l=en]+[data-l=ko],body.both .pct [data-l=en]+[data-l=ko],body.both li [data-l=en]+[data-l=ko]{color:inherit}
+body.both button [data-l=en]+[data-l=ko]::before,body.both .pct [data-l=en]+[data-l=ko]::before,body.both li [data-l=en]+[data-l=ko]::before{content:" · "}
+</style></head><body class="both">
+<div class="demo" data-t="demo"></div>
+<main>
+<header><h2 data-t="brand"></h2>
+<nav aria-label="Language / 언어"><button data-mode="en">English</button> <button data-mode="ko">한국어</button> <button data-mode="both">EN + 한</button></nav></header>
+<h1 data-t="title"></h1><p data-t="sub"></p>
+<p><b data-t="points"></b> <b id="bal"></b> <button id="reset" data-t="reset"></button></p>
+<div class="grid" id="grid"></div>
+<h3 data-t="picks"></h3><ul id="picks"></ul>
+<h3 data-t="howT"></h3><p data-t="how"></p>
+</main>
+<script>
+const UI={"demo": ["Demo only: fictional data, play points, no real money", "데모 전용: 가상 데이터와 연습용 포인트만 사용하며 실제 돈은 오가지 않습니다"], "brand": ["Tomorrow Market", "내일장"], "title": ["What do you think happens next?", "다음에는 어떤 일이 일어날까요?"], "sub": ["Pick Yes or No and see how a prediction market turns opinions into probabilities.", "예 또는 아니요를 골라 예측시장이 사람들의 생각을 확률로 바꾸는 과정을 살펴보세요."], "points": ["Practice points", "연습 포인트"], "yes": ["Yes", "예"], "no": ["No", "아니요"], "chance": ["chance", "확률"], "picks": ["My picks", "내 선택"], "none": ["Nothing picked yet.", "아직 선택한 항목이 없습니다."], "reset": ["Reset", "초기화"], "howT": ["How it works", "이용 방법"], "how": ["The percentage shows how likely the crowd thinks an outcome is. Each pick costs 100 points and nudges the percentage. All numbers here are invented.", "퍼센트는 참여자들이 그 결과가 일어날 가능성을 얼마로 보는지 나타냅니다. 한 번 고를 때마다 100포인트를 쓰며 확률이 조금 움직입니다. 이곳의 모든 수치는 지어낸 것입니다."]}, M=[[["Weather", "날씨"], ["Will it snow in the fictional city of Haneul on New Year's Day?", "가상의 도시 '하늘시'에 새해 첫날 눈이 올까요?"], 42], [["Science", "과학"], ["Will the imaginary Byeol-1 probe send its first photo this spring?", "가상의 탐사선 '별 1호'가 올봄 첫 사진을 보내올까요?"], 67], [["Culture", "문화"], ["Will the made-up film 'Paper Lantern' top one million viewers?", "가상의 영화 '종이 등불'이 관객 100만 명을 넘을까요?"], 31], [["Tech", "기술"], ["Will the fictional Dubu robot learn to fold laundry this year?", "가상의 로봇 '두부'가 올해 안에 빨래 개기를 배울까요?"], 55], [["City", "도시"], ["Will Haneul open its new riverside bike path on time?", "하늘시의 새 강변 자전거길이 예정대로 열릴까요?"], 73], [["Food", "음식"], ["Will tangerine bread win the Haneul bakery festival?", "하늘시 빵 축제에서 귤빵이 우승할까요?"], 24]];
+const $=s=>document.querySelector(s);
+const t=p=>`<span data-l="en" lang="en">${p[0]}</span><span data-l="ko" lang="ko">${p[1]}</span>`;
+let bal,odds,picks;
+function init(){bal=1000;odds=M.map(m=>m[2]);picks=[];draw()}
+function draw(){
+ $("#bal").textContent=bal;
+ $("#grid").innerHTML=M.map((m,i)=>`<article class="card"><div class="cat">${t(m[0])}</div><b>${t(m[1])}</b><div class="pct">${odds[i]}% ${t(UI.chance)}</div><div class="row">${["yes","no"].map(s=>`<button class="${s[0]}" data-i="${i}" data-s="${s}" ${bal<100?"disabled":""}>${t(UI[s])}</button>`).join("")}</div></article>`).join("");
+ $("#picks").innerHTML=picks.length?picks.map(p=>`<li>${t(M[p.i][1])} — <b>${t(UI[p.s])}</b></li>`).join(""):`<li>${t(UI.none)}</li>`;
+}
+function mode(v){document.body.className=v;document.documentElement.lang=v=="en"?"en":"ko";
+ document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode==v));
+ try{localStorage.setItem("lang",v)}catch(e){}}
+document.querySelectorAll("[data-t]").forEach(e=>e.innerHTML=t(UI[e.dataset.t]));
+document.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.mode)mode(b.dataset.mode);
+ else if(b.id=="reset")init();
+ else if(b.dataset.s&&bal>=100){const i=+b.dataset.i,s=b.dataset.s;bal-=100;odds[i]=Math.max(1,Math.min(99,odds[i]+(s=="yes"?2:-2)));picks.push({i,s});draw()}});
+let saved;try{saved=localStorage.getItem("lang")}catch(e){}
+init();mode(["en","ko","both"].includes(saved)?saved:"both");
+</script></body></html>
